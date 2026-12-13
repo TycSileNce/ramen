@@ -11,7 +11,9 @@
 
 | 方式 | 做法 |
 |---|---|
-| 每天自動 | 排程每天跑一次 Claude Code，prompt 填：`/updateramen 自動模式`（建議台灣時間 23:00，當天的貼文通常已發） |
+| 每天自動（建議） | Windows 工作排程器每天執行 `node run-daily.js`（不需要 Claude）：pull → 抓取 → 重建 → commit → push，紀錄在 `logs/daily.log`。雲端環境連不到 IG，所以排程放在這台 Windows |
+| 每天自動（Claude） | 若有裝 `claude` CLI，排程也可跑 `claude -p "/updateramen 自動模式"`，好處是會檢查店名合併並提出建議 |
+| 手動（腳本） | `node run-daily.js`（跟排程跑的一模一樣） |
 | 手動（Claude Code） | 在此資料夾開 Claude Code，輸入 `/updateramen` |
 | 手動（只更新不推） | 對 Claude 說「照 UPDATE.md 更新」，或自己跑 `node fetch-ig.js && node build.js` |
 
@@ -57,6 +59,8 @@ IG 對沒登入、來自雲端機房 IP 的流量常常直接擋，或強制跳�
 | `template.html` | ✅ | 查詢頁範本 |
 | `build.js` / `build.py` | ✅ | 重建腳本（兩者等價，優先用 Node 版） |
 | `fetch-ig.js` | ✅ | 抓取腳本 |
+| `run-daily.js` | ✅ | 每日排程用的整套流程 |
+| `logs/` | ❌ | 每日執行紀錄，已列入 `.gitignore` |
 | `UPDATE.md` / `HANDOFF.md` | ✅ | 說明文件 |
 | `.claude/skills/updateramen/` | ✅ | `/updateramen` 指令定義，排程靠它 |
 | `.claude/settings.local.json` | ❌ | 個人設定，已列入 `.gitignore` |
