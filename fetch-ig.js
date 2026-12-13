@@ -255,8 +255,10 @@ function saveCaps(caps) {
   }
   if (hit === 0) console.error('警告：沒有碰到已知貼文，新貼文可能超過一次能捲動的範圍，結果可能不完整。');
 
-  const add = lines.filter(l => l.split('|')[4]);
-  const skipped = lines.filter(l => !l.split('|')[4]);
+  // 店名欄來自貼文第一行，也可能有 @帳號，一樣換成 @***
+  const clean = lines.map(scrub);
+  const add = clean.filter(l => l.split('|')[4]);
+  const skipped = clean.filter(l => !l.split('|')[4]);
   if (skipped.length) console.log('略過（店名空白）：\n' + skipped.join('\n'));
   if (!add.length) {
     console.log('沒有新貼文');
