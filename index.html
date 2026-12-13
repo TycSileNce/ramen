@@ -108,7 +108,7 @@ const $chips = document.getElementById('chips');
 document.getElementById('sub').textContent =
   `資料更新至 ${DATA.meta.newest}・${DATA.meta.total} 篇貼文・${DATA.meta.shops} 間店（${DATA.meta.since.slice(0,4)} 年起）`;
 
-const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const parseD = s => { const [y, m, d] = s.split('/').map(Number); return new Date(y, m - 1, d); };
 const pad = n => String(n).padStart(2, '0');
 const todayStr = () => { const t = new Date(); return `${t.getFullYear()}/${pad(t.getMonth() + 1)}/${pad(t.getDate())}`; };
@@ -165,9 +165,9 @@ function card(g) {
     const s = postScore(p);
     const tip = r.map(x => `${x.i}${x.p != null ? ' $' + x.p : ''} ${x.s}/5`).join('\n');
     return `
-    <li><span class="d">${p.d}${p.u ? '' : ''}</span><span class="n">${p.n != null ? p.n + '訪' : '—'}</span>
+    <li><span class="d">${esc(p.d)}</span><span class="n">${p.n != null ? p.n + '訪' : '—'}</span>
     <span class="s" title="${esc(tip)}">${s != null ? '★' + +s.toFixed(1) : ''}</span>
-    <span class="t">${esc(p.t)}</span><a href="https://www.instagram.com/p/${p.c}/" target="_blank" rel="noopener">貼文</a></li>`;
+    <span class="t">${esc(p.t)}</span><a href="https://www.instagram.com/p/${encodeURIComponent(p.c)}/" target="_blank" rel="noopener noreferrer">貼文</a></li>`;
   }).join('');
   const avg = g.avg != null
     ? `<div class="last"><span class="label">拉麵平均</span>★ ${g.avg.toFixed(1)}<small>滿分 5・共 ${g.bowls} 碗</small></div>` : '';

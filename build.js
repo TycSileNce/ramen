@@ -114,6 +114,7 @@ try { CAPS = JSON.parse(fs.readFileSync(path.join(HERE, 'captions.json'), 'utf-8
 
 const rows = [];
 const seenCodes = new Set();
+const badLines = [];
 const raw = fs.readFileSync(path.join(HERE, 'raw.txt'), 'utf-8').split('\n');
 for (let line of raw) {
   line = line.replace(/\r$/, '');
@@ -121,6 +122,8 @@ for (let line of raw) {
   const parts = line.split('|');
   const code = parts[0], date0 = parts[1], flag = parts[2], nStr = parts[3];
   const shop = parts.slice(4).join('|');
+  // 只收格式正確的貼文代碼與日期，避免奇怪內容進到網頁
+  if (!/^[A-Za-z0-9_-]+$/.test(code) || !/^\d{4}\/\d{2}\/\d{2}$/.test(date0)) { badLines.push(line); continue; }
   if (seenCodes.has(code)) continue;
   seenCodes.add(code);
   let n = nStr ? parseInt(nStr, 10) : null;
@@ -196,6 +199,7 @@ if (noCap.length) console.log(`--- ${noCap.length} posts without caption: run no
 console.log('--- caption but no ramen score ---');
 for (const r of noScore) console.log(r.date, r.code, r.t);
 console.log('--- issues ---');
+for (const l of badLines) console.log('[bad line skipped] ' + l);
 for (const i of issues) console.log(i);
 console.log('--- top shops ---');
 for (const g of out.slice().sort((a,b) => b.count - a.count).slice(0,30)) {

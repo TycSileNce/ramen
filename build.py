@@ -117,11 +117,16 @@ except (OSError, ValueError):
 
 rows = []
 seen_codes = set()
+bad_lines = []
 for line in open(os.path.join(HERE, 'raw.txt'), encoding='utf-8'):
     line = line.rstrip('\n')
     if not line:
         continue
     code, date, flag, n, shop = line.split('|', 4)
+    # 只收格式正確的貼文代碼與日期，避免奇怪內容進到網頁
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', code) or not re.fullmatch(r'\d{4}/\d{2}/\d{2}', date):
+        bad_lines.append(line)
+        continue
     if code in seen_codes:
         continue
     seen_codes.add(code)
@@ -192,6 +197,8 @@ for r in rows:
     if r['code'] in CAPS and not r['r']:
         print(r['date'], r['code'], r['t'])
 print('--- issues ---')
+for l in bad_lines:
+    print('[bad line skipped] ' + l)
 for i in issues:
     print(i)
 print('--- top shops ---')

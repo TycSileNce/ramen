@@ -25,6 +25,11 @@ const BRAVE = [
 ].find(p => p && fs.existsSync(p));
 // HEADLESS=1：無視窗執行（沒有桌面的排程環境用）
 const HEADLESS = process.env.HEADLESS === '1' || (process.platform !== 'win32' && !process.env.DISPLAY);
+// 只有以 root 執行時才關掉瀏覽器沙箱（Chromium 在 root 下不關沙箱會啟動失敗）；建議改用一般帳號執行
+const IS_ROOT = typeof process.getuid === 'function' && process.getuid() === 0;
+// 內文裡的 @帳號（朋友、店家）不存進公開的 captions.json
+const scrub = t => String(t || '').replace(/@[A-Za-z0-9_.]+/g, '@***').replace(/(instagram\.com\/[^\s?]*)\?\S*/g, '$1');
+let browser = null; // 這次執行自己開的瀏覽器
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -33,17 +38,39 @@ async function up() {
 }
 
 async function ensureBrave() {
-  if (await up()) return;
+  // 埠上已經有東西在聽：不知道是誰開的（可能是別的瀏覽器或上次沒關的），不要接上去
+  if (await up()) throw new Error(`埠 ${PORT} 已被占用，請先關掉用這個埠開著的瀏覽器再執行`);
   if (!BRAVE) throw new Error('找不到 Brave／Chromium，請用環境變數 BRAVE_PATH 指定瀏覽器路徑');
-  const args = [`--remote-debugging-port=${PORT}`, `--user-data-dir=${PROFILE}`, '--no-first-run'];
-  if (HEADLESS) args.push('--headless=new', '--no-sandbox', '--disable-gpu', '--lang=zh-TW');
-  spawn(BRAVE, args,
-    { detached: true, stdio: 'ignore' }).unref();
+  // 偵錯埠只綁本機
+  const args = [`--remote-debugging-port=${PORT}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${PROFILE}`, '--no-first-run'];
+  if (HEADLESS) args.push('--headless=new', '--disable-gpu', '--lang=zh-TW');
+  if (IS_ROOT) args.push('--no-sandbox');
+  browser = spawn(BRAVE, args, { stdio: 'ignore' });
   for (let i = 0; i < 40; i++) {
     await sleep(500);
     if (await up()) return;
   }
   throw new Error(`Brave 已啟動但連不上遠端偵錯埠 ${PORT}`);
+}
+
+// 結束時一定關掉自己開的瀏覽器，偵錯埠才不會一直開著
+async function closeBrave() {
+  if (!browser) return;
+  try {
+    const v = await (await fetch(BASE + '/json/version')).json();
+    const b = cdp(v.webSocketDebuggerUrl);
+    await b.opened;
+    await Promise.race([b.send('Browser.close'), sleep(3000)]);
+    b.close();
+  } catch {}
+  for (let i = 0; i < 10 && browser.exitCode === null; i++) await sleep(300);
+  if (browser.exitCode === null) try { browser.kill(); } catch {}
+  browser = null;
+}
+
+function loginHint() {
+  const exe = BRAVE || 'brave';
+  return `如果要登入，請關掉這個視窗後，用一般模式開同一個設定檔（不開偵錯埠）登入 instagram.com：\n  "${exe}" --user-data-dir="${PROFILE}"\n登入後關掉瀏覽器再執行。雲端環境請不要登入。`;
 }
 
 function cdp(wsUrl) {
@@ -120,6 +147,7 @@ async function scrape(KNOWN) {
   };
   for (let [code, alt] of seen) {
     if (KNOWN.includes(code)) { if (++hit >= 3) break; continue; }
+    if (!/^[A-Za-z0-9_-]+$/.test(code)) continue;
     if (!alt || /^Photo (shared )?by /.test(alt)) alt = await caption(code);
     caps[code] = alt;
     const post = tp(dec(code));
@@ -164,6 +192,7 @@ function loadCaps() {
 }
 
 function saveCaps(caps) {
+  for (const k of Object.keys(caps)) caps[k] = scrub(caps[k]);
   fs.writeFileSync(CAPS, JSON.stringify(caps, null, 1) + '\n');
 }
 
@@ -199,7 +228,7 @@ function saveCaps(caps) {
       returnByValue: true,
     });
     c.close();
-    await fetch(`${BASE}/json/close/${tab.id}`);
+    await closeBrave();
     if (r && r.exceptionDetails) throw new Error('抓取失敗：' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
     const got = r ? r.result.value : {};
     Object.assign(caps, got);
@@ -215,13 +244,13 @@ function saveCaps(caps) {
     returnByValue: true,
   });
   c.close();
-  await fetch(`${BASE}/json/close/${tab.id}`);
+  await closeBrave();
   if (r.exceptionDetails) throw new Error('抓取失敗：' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
 
   const { lines, caps, total, hit, dismissed } = r.result.value;
   if (dismissed) console.error(`已關閉登入方塊 ${dismissed} 次`);
   if (total === 0) {
-    console.error('頁面上找不到任何貼文：登入方塊關不掉或被 IG 擋下，請在開啟的 Brave 視窗登入 instagram.com 後重新執行。');
+    console.error('頁面上找不到任何貼文：登入方塊關不掉或被 IG 擋下。\n' + loginHint());
     process.exit(2);
   }
   if (hit === 0) console.error('警告：沒有碰到已知貼文，新貼文可能超過一次能捲動的範圍，結果可能不完整。');
@@ -236,7 +265,8 @@ function saveCaps(caps) {
   fs.writeFileSync(RAW, add.join(eol) + eol + text);
   saveCaps(Object.assign(loadCaps(), caps));
   console.log(`新增 ${add.length} 篇：\n` + add.join('\n'));
-})().catch(e => {
+})().catch(async e => {
+  await closeBrave();
   console.error(e.message);
   process.exit(1);
 });

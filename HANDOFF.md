@@ -21,16 +21,18 @@
 
 - **Node.js 22 以上**（`fetch-ig.js` 用到內建的 `fetch` 與 `WebSocket`，不需要 `npm install`）。沒有 Node 時，重建可改用 `python build.py`，但抓取一定要用 Node。
 - **Chromium 系瀏覽器**：Windows 預設找 Brave；Linux 會依序找 `brave-browser`、`chromium`、`google-chrome`。都沒有就設環境變數 `BRAVE_PATH`。
-- **無桌面環境**（雲端／容器）：設 `HEADLESS=1`（Linux 沒有 `DISPLAY` 時會自動開啟）。
+- **無桌面環境**（雲端／容器）：設 `HEADLESS=1`（Linux 沒有 `DISPLAY` 時會自動開啟）。請用一般帳號執行；只有以 root 執行時腳本才會關掉瀏覽器沙箱（`--no-sandbox`）。
+- **網路**：環境要能連到 `www.instagram.com`。Claude Code 雲端預設的「受信任網路」不包含 IG，也不能下載瀏覽器，要另外設定環境。
 - **git push 權限**：環境要能 push 到 `TycSileNce/ramen` 的 `main`。
-- 瀏覽器設定檔放在 `%LOCALAPPDATA%\ramen-brave-profile`（Linux：`~/ramen-brave-profile`），埠號 9333。
+- 瀏覽器設定檔放在 `%LOCALAPPDATA%\ramen-brave-profile`（Linux：`~/ramen-brave-profile`），埠號 9333（只綁 127.0.0.1）。腳本跑完會關掉自己開的瀏覽器；9333 已被占用時會直接停下，不會接上別的瀏覽器。
 
 ### 風險：IG 登入牆
 
 IG 對沒登入、來自雲端機房 IP 的流量常常直接擋，或強制跳登入頁。
 
-- **在本機（這台 Windows）排程跑**：最穩。Brave 設定檔會保留 cookie，被擋時手動登入一次就好。
-- **在雲端跑**：設定檔每次都是新的，比較容易遇到結束碼 2。先手動在雲端環境跑幾次確認可行，再開排程。
+- **建議不要登入**。用登入狀態自動抓取違反 IG 使用條款，帳號可能被要求驗證或鎖住。被擋住的那天就跳過。
+- **在本機（這台 Windows）排程跑**：最穩，家用網路比較不會被擋。真的要登入時，用腳本印出的指令以一般模式開同一個設定檔登入（不開偵錯埠），登入後關掉瀏覽器。
+- **在雲端跑**：設定檔每次都是新的、機房 IP 容易被擋，比較容易遇到結束碼 2。雲端不要登入。
 
 ## 結果判讀（給排程看的）
 
@@ -39,7 +41,7 @@ IG 對沒登入、來自雲端機房 IP 的流量常常直接擋，或強制跳�
 | 有新貼文 | 0，印出新增的行 | 重建 → commit → push |
 | 沒有新貼文 | 0，「沒有新貼文」 | 結束，不 commit（正常情況，大多數天都是這樣） |
 | 沒碰到已知貼文 | 0，警告 | 照常 commit，回報裡註明可能不完整 |
-| 被登入牆擋住 | 2 | 不 commit；回報「需要人工在 Brave 登入 IG」 |
+| 被登入牆擋住 | 2 | 不 commit；回報「今天被 IG 擋下，沒有更新」 |
 | 其他錯誤 | 1 | 不 commit，回報錯誤訊息 |
 | push 被拒 | — | 不 force push，回報 |
 

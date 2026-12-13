@@ -2,7 +2,7 @@
 
 用途：從 IG（instagram.com/b820719）補抓新貼文，重新產生 `index.html`。
 使用方式：在 VS Code 用 Claude Code 開啟這個資料夾，對 Claude 說「照 UPDATE.md 更新」。
-若要更新後順便 commit 並 push（`index.html`、`raw.txt`、`captions.json`）到 GitHub，改輸入 `/updateramen`（定義在 `.claude/skills/updateramen/SKILL.md`；每天自動執行的設定見 [HANDOFF.md](HANDOFF.md)）。它改用 Brave：`fetch-ig.js` 以遠端偵錯模式開啟 Brave（獨立設定檔），不需登入，遇到登入方塊會自動關閉；關不掉時才需要在開啟的 Brave 視窗登入 IG。
+若要更新後順便 commit 並 push（`index.html`、`raw.txt`、`captions.json`）到 GitHub，改輸入 `/updateramen`（定義在 `.claude/skills/updateramen/SKILL.md`；每天自動執行的設定見 [HANDOFF.md](HANDOFF.md)）。它改用 Brave：`fetch-ig.js` 以遠端偵錯模式開啟 Brave（獨立設定檔，跑完會自動關掉），不需登入，遇到登入方塊會自動關閉；關不掉時腳本會印出如何以一般模式開同一個設定檔登入（建議不要登入）。`captions.json` 存檔時會把內文裡的 @帳號換成 `@***`。
 
 ## 資料夾內容
 
