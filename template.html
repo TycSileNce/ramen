@@ -31,6 +31,9 @@
   .sort button { border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 4px 12px;
                  border-radius: 999px; font-size: 13px; cursor: pointer; }
   .sort button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .maplist { display: inline-block; margin: 0 0 16px; padding: 6px 14px; border-radius: 999px; font-size: 14px;
+             background: var(--chip); color: var(--ink); text-decoration: none; }
+  .maplist:hover { outline: 2px solid var(--accent); }
   .hint { color: var(--muted); font-size: 14px; margin: 18px 0; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-top: 14px; }
   .card h2 { font-size: 18px; margin: 0; }
@@ -62,6 +65,7 @@
 <main>
   <h1>拉麵食記查詢</h1>
   <div class="sub" id="sub"></div>
+  <a class="maplist" href="https://maps.app.goo.gl/MYTnZk7DtYLkZMW89" target="_blank" rel="noopener">📍 看我的 Google 地圖清單「拉麵食記」（97 間）</a>
   <input id="q" class="search" type="search" placeholder="輸入店名，例如：双豚、勝王、塩琉" autocomplete="off" autofocus>
   <div class="sort" id="sort"><span>排序</span>
     <button data-s="count" aria-pressed="true">造訪次數</button>
